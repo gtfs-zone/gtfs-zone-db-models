@@ -101,6 +101,15 @@ def test_s3_store_builds_from_settings():
     assert store.bucket == BUCKET
 
 
+def test_s3_store_backs_off_over_minutes():
+    store = ObjectStore(
+        ObjectStoreSettings(s3_endpoint="http://garage:3900", s3_bucket=BUCKET)
+    )
+    backoff = store.store.retry_config["backoff"]
+    assert backoff["init_backoff"].total_seconds() >= 1
+    assert store.store.retry_config["retry_timeout"].total_seconds() == 180
+
+
 def test_async_store_matches_the_sync_one(store):
     async_store = AsyncObjectStore(store)
 

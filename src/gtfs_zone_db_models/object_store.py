@@ -16,6 +16,7 @@ API so they cannot block an event loop.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from functools import lru_cache
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -78,6 +79,21 @@ class ObjectNotFound(ObjectStoreError):
     """No object at that key."""
 
 
+# obstore's default backoff (100 ms, jittered, 15 s cap) spends its 10 retries
+# in about 5 s, far inside the 180 s retry_timeout: a store that is restarting,
+# or whose Service name does not resolve yet after a node boot, fails every
+# call. A 1 s start and enough retries make retry_timeout the bound.
+RETRY_CONFIG = {
+    "max_retries": 40,
+    "backoff": {
+        "init_backoff": timedelta(seconds=1),
+        "max_backoff": timedelta(seconds=30),
+        "base": 2,
+    },
+    "retry_timeout": timedelta(seconds=180),
+}
+
+
 def s3_store(settings: ObjectStoreSettings) -> Store:
     """An obstore S3Store for the settings' bucket."""
     from obstore.store import S3Store
@@ -96,6 +112,7 @@ def s3_store(settings: ObjectStoreSettings) -> Store:
             "allow_http": settings.s3_endpoint.startswith("http://"),
             "timeout": "120s",
         },
+        retry_config=RETRY_CONFIG,
     )
 
 
