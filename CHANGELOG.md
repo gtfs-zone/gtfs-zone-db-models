@@ -1,3 +1,9 @@
+## v0.4.1 (2026-12-23)
+
+### Fix
+
+- **object-store**: back off over the full retry timeout instead of 5 s
+
 ## v0.4.0 (2026-11-12)
 
 ### Feat
